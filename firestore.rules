@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Un "hogar" por código secreto de 12 caracteres, con un máximo de DOS personas.
+    // Cuando ya hay dos, nadie más puede leerlo ni unirse, aunque tenga el código.
+    match /households/{code} {
+      function signedIn() { return request.auth != null; }
+      function isMember() { return request.auth.uid in resource.data.members; }
+      function hasSlot() { return resource.data.members.size() < 2; }
+      // Un no miembro solo puede añadirse a sí mismo, sin tocar nada más.
+      function joinsOnlyHimself() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.members.size() == resource.data.members.size() + 1;
+      }
+
+      allow get: if signedIn() && (resource == null || isMember() || hasSlot());
+      allow create: if signedIn() && code.size() == 12
+        && request.resource.data.members.keys().hasOnly([request.auth.uid]);
+      allow update: if signedIn() && (isMember() || (hasSlot() && joinsOnlyHimself()));
+      allow list, delete: if false;
+
+      match /history/{entry} {
+        function member() {
+          return request.auth != null
+            && request.auth.uid in get(/databases/$(database)/documents/households/$(code)).data.members;
+        }
+        allow read, create, delete: if member();
+        allow update: if false;
+      }
+    }
+  }
+}
