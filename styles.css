@@ -20,10 +20,27 @@
   --p1: #C08A4E;
   --radius: 22px;
   --shadow: 0 1px 2px rgba(30, 32, 28, .04), 0 8px 24px rgba(30, 32, 28, .06);
-  color-scheme: light dark;
+  color-scheme: light;
+}
+/* Tema: claro / oscuro / automático (data-theme en <html>) */
+:root[data-theme="dark"] {
+  --bg: #121513;
+  --card: #1B1F1C;
+  --ink: #ECEAE4;
+  --muted: #8E948F;
+  --line: #2A2F2B;
+  --accent: #DCE6DF;
+  --accent-ink: #18201B;
+  --due: #E08A5C;
+  --due-soft: #3A2A21;
+  --due-ink: #1E140E;
+  --p0: #7FB39A;
+  --p1: #D9A86F;
+  --shadow: none;
+  color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
     --bg: #121513;
     --card: #1B1F1C;
     --ink: #ECEAE4;
@@ -37,6 +54,7 @@
     --p0: #7FB39A;
     --p1: #D9A86F;
     --shadow: none;
+    color-scheme: dark;
   }
 }
 
@@ -203,3 +221,26 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .card-title { font-size: 22px; font-weight: 600; }
 .big b { font-size: 68px; font-weight: 500; letter-spacing: -.02em; }
 .panel h2 { font-size: 28px; font-weight: 600; }
+
+/* ---------- una sola pantalla ---------- */
+#app.fit {
+  height: 100dvh; min-height: 0; display: flex; flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top) + 12px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+}
+.fit .top { margin: 0 2px 12px; flex: none; }
+.fit .banner { flex: none; margin-bottom: 10px; padding: 9px 12px; }
+.cards { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+.fit .card { margin: 0; display: flex; flex-direction: column; padding: 16px 18px 14px; min-height: 0; }
+.fit .big { margin: 6px 0 0; flex: 1; align-items: center; }
+.fit .big b { font-size: clamp(44px, 9vh, 72px); }
+.fit .bar { margin: 8px 0; }
+.fit .actions { margin-top: 10px; }
+.fit .btn { height: 48px; }
+.foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4px 0; font-size: 13px; color: var(--muted); }
+.foot button { color: var(--ink); font-weight: 600; font-size: 14px; padding: 6px 0; }
+.lock { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { padding: 6px 10px; border-radius: 8px; font-size: 14px; color: var(--muted); }
+.seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.ok { color: var(--p0); font-weight: 600; }

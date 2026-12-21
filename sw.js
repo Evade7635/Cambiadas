@@ -1,5 +1,5 @@
 // Service worker: funciona sin conexión y muestra los recordatorios push.
-const CACHE = 'changed-v2';
+const CACHE = 'changed-v3';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest',
   './icon-192.png', './apple-touch-icon.png', './fraunces.woff2'];
 

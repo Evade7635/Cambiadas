@@ -148,6 +148,7 @@ function listenHistory() {
   state.unsub.push(onSnapshot(hq, (snap) => {
     state.history = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     if (state.view === 'main') render();
+    if ($sheet.dataset.open === 'history') openHistory();
   }, (e) => console.warn(e)));
 }
 
@@ -278,6 +279,7 @@ function render() {
   else if (v === 'join') $app.innerHTML = viewJoin();
   else if (v === 'who') $app.innerHTML = viewWho();
   else if (v === 'main') $app.innerHTML = viewMain();
+  $app.classList.toggle('fit', v === 'main');
 }
 
 const heroImg = `<img src="icon-192.png" alt="">`;
@@ -379,6 +381,25 @@ function viewMain() {
     </section>`;
   }).join('');
 
+  return `<header class="top">
+      <div><div class="brand">Changed</div><div class="hello">Hola, ${esc(m.name)}</div></div>
+      <button class="avatar c${m.color ?? 0}" data-act="settings" aria-label="Ajustes">${esc(m.name[0] || '?')}</button>
+    </header>
+    ${banner}
+    <div class="cards">${cards}</div>
+    <footer class="foot">
+      <span class="lock">${lockText()}</span>
+      <button data-act="history">Historial ›</button>
+    </footer>`;
+}
+
+function lockText() {
+  const list = members();
+  const names = list.map((x) => `<span class="t${x.color ?? 0}">${esc(x.name)}</span>`).join(' y ');
+  return list.length >= 2 ? `🔒 Solo ${names}` : `⏳ ${names} · falta 1 persona`;
+}
+
+function openHistory() {
   const hist = state.history.length
     ? `<ul class="history">${state.history.map((h) => {
         const it = ITEMS.find((i) => i.key === h.item);
@@ -388,13 +409,15 @@ function viewMain() {
           <span class="when">${relDay(d)}</span></li>`;
       }).join('')}</ul>`
     : `<div class="empty">Aún no hay cambios registrados.</div>`;
+  showSheet('history', `<h2>Historial</h2><div class="group" style="padding:0 12px">${hist}</div>
+    <button class="btn ghost" data-act="close">Cerrar</button>`);
+}
 
-  return `<header class="top">
-      <div><div class="brand">Changed</div><div class="hello">Hola, ${esc(m.name)}</div></div>
-      <button class="avatar c${m.color ?? 0}" data-act="settings" aria-label="Ajustes">${esc(m.name[0] || '?')}</button>
-    </header>
-    ${banner}${cards}
-    <div class="section-title">Historial</div>${hist}`;
+function applyTheme(t) {
+  localStorage.setItem('changed.theme', t);
+  document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name="theme-color"]').forEach((el) => { el.content = dark ? '#121513' : '#F6F4EF'; el.removeAttribute('media'); });
 }
 
 /* ------------------------------------------------------------------ */
@@ -443,7 +466,11 @@ function openSettings() {
       }).join('')}
     </div>
     <p class="hint">Frecuencia compartida: si la cambias, cambia para los dos.</p>
+    <div class="group">
+      <div class="row"><span class="k">Apariencia</span><div class="seg">${[['light','Claro'],['dark','Oscuro'],['auto','Auto']].map(([k,l]) => `<button data-theme="${k}" class="${(localStorage.getItem('changed.theme') || 'auto') === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    </div>
     <p class="section-title" style="margin-top:0">Hogar · solo para dos</p>
+    <p class="hint" style="margin:-4px 6px 10px">${members().length >= 2 ? '<span class="ok">🔒 Hogar cerrado:</span> ya son dos, nadie más puede entrar ni ver nada, aunque tenga el código.' : '⏳ Falta 1 persona. Comparte el código solo con ella; en cuanto entre, el hogar se cierra.'}</p>
 
     <div class="group">
       <div class="row"><span class="k">Código del hogar</span><span class="codebox">${prettyCode(state.code)}</span></div>
@@ -496,6 +523,8 @@ document.addEventListener('click', async (e) => {
     }
     else if (t.dataset.act === 'settings') openSettings();
     else if (t.dataset.act === 'close') closeSheet();
+    else if (t.dataset.act === 'history') openHistory();
+    else if (t.dataset.theme) { applyTheme(t.dataset.theme); openSettings(); }
     else if (t.dataset.act === 'push') await enablePush();
     else if (t.dataset.act === 'test') await testNotification();
   } catch (err) {
@@ -530,4 +559,5 @@ document.addEventListener('submit', async (e) => {
 // Recalcular "días" al volver a la app (p. ej. al día siguiente).
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.view === 'main') render(); });
 
+applyTheme(localStorage.getItem("changed.theme") || "auto");
 boot();
