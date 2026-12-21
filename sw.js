@@ -1,7 +1,7 @@
 // Service worker: funciona sin conexión y muestra los recordatorios push.
-const CACHE = 'cambiadas-v1';
+const CACHE = 'changed-v2';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/apple-touch-icon.png'];
+  './icon-192.png', './apple-touch-icon.png', './fraunces.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -32,11 +32,11 @@ self.addEventListener('push', (e) => {
   let p = {};
   try { p = e.data ? e.data.json() : {}; } catch { p = { data: { body: e.data && e.data.text() } }; }
   const n = p.notification || p.data || p;
-  const title = n.title || 'Cambiadas';
+  const title = n.title || 'Changed';
   e.waitUntil(self.registration.showNotification(title, {
     body: n.body || 'Toca cambiar la ropa de casa.',
-    icon: 'icons/icon-192.png',
-    badge: 'icons/icon-192.png',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
     tag: n.tag || 'cambiadas',
     renotify: true,
     data: { url: './' },

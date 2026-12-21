@@ -263,7 +263,7 @@ async function enablePush() {
 
 async function testNotification() {
   const reg = swReg || (await navigator.serviceWorker.ready);
-  await reg.showNotification('Cambiadas', { body: 'Así se verán los recordatorios.', icon: 'icons/icon-192.png', tag: 'test' });
+  await reg.showNotification('Changed', { body: 'Así se verán los recordatorios.', icon: 'icon-192.png', tag: 'test' });
 }
 
 /* ------------------------------------------------------------------ */
@@ -280,7 +280,7 @@ function render() {
   else if (v === 'main') $app.innerHTML = viewMain();
 }
 
-const heroImg = `<img src="icons/icon-192.png" alt="">`;
+const heroImg = `<img src="icon-192.png" alt="">`;
 
 function viewSetup() {
   return `<div class="hero">${heroImg}<h1>Falta un paso</h1>
@@ -289,7 +289,7 @@ function viewSetup() {
 
 function viewWelcome() {
   return `<div class="hero">${heroImg}
-    <h1>Cambiadas</h1>
+    <h1 class="logo">Changed</h1>
     <p>Toallas y sábanas al día, entre los dos.</p>
     <div class="stack">
       <button class="btn" data-go="create">Crear nuestro hogar</button>
@@ -390,7 +390,7 @@ function viewMain() {
     : `<div class="empty">Aún no hay cambios registrados.</div>`;
 
   return `<header class="top">
-      <div><div class="brand">Cambiadas</div><div class="hello">Hola, ${esc(m.name)}</div></div>
+      <div><div class="brand">Changed</div><div class="hello">Hola, ${esc(m.name)}</div></div>
       <button class="avatar c${m.color ?? 0}" data-act="settings" aria-label="Ajustes">${esc(m.name[0] || '?')}</button>
     </header>
     ${banner}${cards}
@@ -490,8 +490,8 @@ document.addEventListener('click', async (e) => {
     }
     else if (t.dataset.share) {
       const url = t.dataset.share;
-      const text = `Únete a Cambiadas. Código: ${prettyCode(state.code)}`;
-      if (navigator.share) await navigator.share({ title: 'Cambiadas', text, url }).catch(() => {});
+      const text = `Únete a Changed. Código: ${prettyCode(state.code)}`;
+      if (navigator.share) await navigator.share({ title: 'Changed', text, url }).catch(() => {});
       else { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Enlace copiado'); }
     }
     else if (t.dataset.act === 'settings') openSettings();

@@ -1,0 +1,7 @@
+{
+  "name": "cambiadas-recordatorios",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node enviar.mjs", "test": "node --test" },
+  "dependencies": { "firebase-admin": "^14.7.0" }
+}
