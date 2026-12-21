@@ -1,3 +1,10 @@
+/* La "J" de Fraunces es muy corta: se toma solo esa letra de Playfair Display. */
+@font-face {
+  font-family: "DisplayJ";
+  src: url("playfair-j.woff2") format("woff2");
+  unicode-range: U+004A;
+  font-display: swap;
+}
 @font-face {
   font-family: "Fraunces";
   src: url("fraunces.woff2") format("woff2");
@@ -5,7 +12,7 @@
   font-display: swap;
 }
 :root {
-  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --display: "DisplayJ", "Fraunces", "Iowan Old Style", Georgia, serif;
   --bg: #F6F4EF;
   --card: #FFFFFF;
   --ink: #1D201E;
@@ -244,3 +251,10 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .seg button { padding: 6px 10px; border-radius: 8px; font-size: 14px; color: var(--muted); }
 .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .ok { color: var(--p0); font-weight: 600; }
+
+/* ---------- editar registros ---------- */
+button.meta { display: block; width: 100%; text-align: left; color: var(--muted); }
+.meta .pen { opacity: .55; margin-left: 2px; }
+.hrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-size: 15px; }
+.history li { padding: 0; }
+.history .hrow { padding: 12px 4px; }

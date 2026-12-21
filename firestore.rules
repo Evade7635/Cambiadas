@@ -17,7 +17,9 @@ service cloud.firestore {
       allow get: if signedIn() && (resource == null || isMember() || hasSlot());
       allow create: if signedIn() && code.size() == 12
         && request.resource.data.members.keys().hasOnly([request.auth.uid]);
-      allow update: if signedIn() && (isMember() || (hasSlot() && joinsOnlyHimself()));
+      // Nunca más de dos personas, ni siquiera si lo intenta un miembro.
+      function maxTwo() { return request.resource.data.members.size() <= 2; }
+      allow update: if signedIn() && maxTwo() && (isMember() || (hasSlot() && joinsOnlyHimself()));
       allow list, delete: if false;
 
       match /history/{entry} {
@@ -25,8 +27,7 @@ service cloud.firestore {
           return request.auth != null
             && request.auth.uid in get(/databases/$(database)/documents/households/$(code)).data.members;
         }
-        allow read, create, delete: if member();
-        allow update: if false;
+        allow read, create, update, delete: if member();
       }
     }
   }

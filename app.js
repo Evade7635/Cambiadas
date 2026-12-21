@@ -2,7 +2,7 @@ import { firebaseConfig, vapidKey } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
+  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot,
   collection, query, orderBy, limit, serverTimestamp, Timestamp, arrayUnion, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js';
@@ -36,6 +36,7 @@ const state = {
 /* ------------------------------------------------------------------ */
 /* Utilidades                                                          */
 /* ------------------------------------------------------------------ */
+const col = (c) => (c === 1 ? 1 : 0); // solo 0 o 1: evita inyectar HTML vía el color
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Brussels';
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -116,6 +117,7 @@ function open(code) {
   history.replaceState(null, '', `${location.pathname}?h=${code}`);
   state.unsub.forEach((u) => u());
   state.unsub = [];
+  state.historyOn = null;
   state.view = 'loading';
   render();
 
@@ -144,6 +146,8 @@ function open(code) {
 }
 
 function listenHistory() {
+  if (state.historyOn === state.code) return; // evita listeners duplicados
+  state.historyOn = state.code;
   const hq = query(collection(fb.db, 'households', state.code, 'history'), orderBy('at', 'desc'), limit(10));
   state.unsub.push(onSnapshot(hq, (snap) => {
     state.history = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -205,7 +209,7 @@ async function markChanged(key, date = new Date()) {
     [`items.${key}.byName`]: m.name,
   });
   const h = await addDoc(collection(fb.db, 'households', state.code, 'history'), {
-    item: key, at, by: state.uid, byName: m.name, color: m.color ?? 0, createdAt: serverTimestamp(),
+    item: key, at, by: state.uid, byName: m.name, color: col(m.color), createdAt: serverTimestamp(),
   });
   const it = ITEMS.find((i) => i.key === key);
   toast(`${it.name}: marcadas como cambiadas`, {
@@ -328,7 +332,7 @@ function viewWho() {
   const list = members();
   return `<div class="hero">
     <h1>¿Cómo te llamas?</h1>
-    <p>Vas a unirte al hogar de ${list.map((m) => `<b class="t${m.color ?? 0}">${esc(m.name)}</b>`).join(' y ') || 'tu pareja'}. Solo caben dos personas.</p>
+    <p>Vas a unirte al hogar de ${list.map((m) => `<b class="t${col(m?.color)}">${esc(m.name)}</b>`).join(' y ') || 'tu pareja'}. Solo caben dos personas.</p>
     <div class="stack">
       <form class="stack" data-form="newmember">
         <input class="input" name="name" maxlength="20" placeholder="Tu nombre" required>
@@ -367,13 +371,13 @@ function viewMain() {
     else big = `<b>+${-s.remaining}</b><span>${-s.remaining === 1 ? 'día' : 'días'} de retraso</span>`;
     const pct = Math.min(100, Math.max(2, (s.since / s.interval) * 100));
     const byM = members().find((x) => x.uid === s.data.by);
-    const who = s.data.byName ? ` · <span class="t${byM?.color ?? 0}">${esc(s.data.byName)}</span>` : '';
+    const who = s.data.byName ? ` · <span class="t${col(byM?.color)}">${esc(s.data.byName)}</span>` : '';
     const nextTxt = s.due ? '' : ` · próximo: ${fmtDate(s.next)}`;
     return `<section class="card${s.due ? ' is-due' : ''}">
       <div class="card-head"><span class="card-title">${it.name}</span><span class="card-every">cada ${s.interval} días</span></div>
       <div class="big">${big}</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="meta">Cambiadas ${relDay(s.last)}${who}${nextTxt}</div>
+      <button class="meta" data-editlast="${it.key}">Cambiadas ${relDay(s.last)}${who}${nextTxt} <span class="pen">✎</span></button>
       <div class="actions">
         <button class="btn" data-mark="${it.key}">Cambiadas</button>
         <button class="link" data-date="${it.key}">Otra fecha</button>
@@ -383,7 +387,7 @@ function viewMain() {
 
   return `<header class="top">
       <div><div class="brand">Changed</div><div class="hello">Hola, ${esc(m.name)}</div></div>
-      <button class="avatar c${m.color ?? 0}" data-act="settings" aria-label="Ajustes">${esc(m.name[0] || '?')}</button>
+      <button class="avatar c${col(m?.color)}" data-act="settings" aria-label="Ajustes">${esc(m.name[0] || '?')}</button>
     </header>
     ${banner}
     <div class="cards">${cards}</div>
@@ -395,7 +399,7 @@ function viewMain() {
 
 function lockText() {
   const list = members();
-  const names = list.map((x) => `<span class="t${x.color ?? 0}">${esc(x.name)}</span>`).join(' y ');
+  const names = list.map((x) => `<span class="t${col(x?.color)}">${esc(x.name)}</span>`).join(' y ');
   return list.length >= 2 ? `🔒 Solo ${names}` : `⏳ ${names} · falta 1 persona`;
 }
 
@@ -404,13 +408,43 @@ function openHistory() {
     ? `<ul class="history">${state.history.map((h) => {
         const it = ITEMS.find((i) => i.key === h.item);
         const d = h.at?.toDate?.() || new Date();
-        return `<li><span class="avatar sm c${h.color ?? 0}">${esc((h.byName || '?')[0])}</span>
+        return `<li><button class="hrow" data-edit="${esc(h.id)}"><span class="avatar sm c${col(h?.color)}">${esc((h.byName || '?')[0])}</span>
           <span>${esc(h.byName || '—')} · ${it ? it.name.toLowerCase() : esc(h.item)}</span>
-          <span class="when">${relDay(d)}</span></li>`;
+          <span class="when">${fmtDate(d)} ✎</span></button></li>`;
       }).join('')}</ul>`
     : `<div class="empty">Aún no hay cambios registrados.</div>`;
-  showSheet('history', `<h2>Historial</h2><div class="group" style="padding:0 12px">${hist}</div>
+  showSheet('history', `<h2>Historial</h2><p class="hint" style="margin:-8px 6px 12px">Toca un registro para cambiar su fecha o borrarlo.</p><div class="group" style="padding:0 12px">${hist}</div>
     <button class="btn ghost" data-act="close">Cerrar</button>`);
+}
+
+function openEditEntry(id) {
+  const h = state.history.find((x) => x.id === id);
+  if (!h) { toast('Ese registro ya no está.'); return; }
+  const it = ITEMS.find((i) => i.key === h.item);
+  const d = h.at?.toDate?.() || new Date();
+  const today = toDateInput(new Date());
+  showSheet('edit', `<h2>Editar registro</h2>
+    <div class="group">
+      <div class="row"><span class="k">${it ? it.name : esc(h.item)}</span><span class="v">por ${esc(h.byName || '—')}</span></div>
+      <div class="row"><label for="ed">Fecha del cambio</label><input id="ed" type="date" value="${toDateInput(d)}" max="${today}"></div>
+    </div>
+    <div class="stack">
+      <button class="btn" data-saveentry="${esc(id)}">Guardar</button>
+      <button class="btn ghost" data-delentry="${esc(id)}">Borrar este registro</button>
+      <button class="link" data-act="history">Cancelar</button>
+    </div>`);
+}
+
+// Tras editar o borrar, la tarjeta toma la fecha del registro más reciente que quede.
+async function recomputeLast(key) {
+  const snap = await getDocs(query(collection(fb.db, 'households', state.code, 'history'), orderBy('at', 'desc'), limit(50)));
+  const latest = snap.docs.map((x) => x.data()).find((x) => x.item === key);
+  if (!latest) return;
+  await updateDoc(houseRef(), {
+    [`items.${key}.last`]: latest.at,
+    [`items.${key}.by`]: latest.by ?? null,
+    [`items.${key}.byName`]: latest.byName ?? null,
+  });
 }
 
 function applyTheme(t) {
@@ -474,7 +508,7 @@ function openSettings() {
 
     <div class="group">
       <div class="row"><span class="k">Código del hogar</span><span class="codebox">${prettyCode(state.code)}</span></div>
-      ${members().map((x) => `<div class="row"><span class="k t${x.color ?? 0}">${esc(x.name)}${x.uid === state.uid ? ' (tú)' : ''}</span>${x.uid === state.uid ? '' : `<button class="v" data-remove="${esc(x.uid)}">Quitar</button>`}</div>`).join('')}
+      ${members().map((x) => `<div class="row"><span class="k t${col(x?.color)}">${esc(x.name)}${x.uid === state.uid ? ' (tú)' : ''}</span>${x.uid === state.uid ? '' : `<button class="v" data-remove="${esc(x.uid)}">Quitar</button>`}</div>`).join('')}
       <div class="row"><span class="k">Invitar</span><button class="v" data-share="${esc(link)}"><b>Compartir enlace</b></button></div>
     </div>
     <button class="btn ghost" data-act="close">Listo</button>`);
@@ -524,6 +558,30 @@ document.addEventListener('click', async (e) => {
     else if (t.dataset.act === 'settings') openSettings();
     else if (t.dataset.act === 'close') closeSheet();
     else if (t.dataset.act === 'history') openHistory();
+    else if (t.dataset.edit) openEditEntry(t.dataset.edit);
+    else if (t.dataset.editlast) {
+      const h = state.history.find((x) => x.item === t.dataset.editlast);
+      if (h) openEditEntry(h.id); else openDateSheet(t.dataset.editlast);
+    }
+    else if (t.dataset.saveentry) {
+      const v = $sheet.querySelector('#ed').value;
+      if (!v) return;
+      const d = fromDateInput(v);
+      if (daysBetween(new Date(), d) > 0) { toast('La fecha no puede ser futura.'); return; }
+      const h = state.history.find((x) => x.id === t.dataset.saveentry);
+      await updateDoc(doc(fb.db, 'households', state.code, 'history', t.dataset.saveentry), { at: Timestamp.fromDate(d) });
+      if (h) await recomputeLast(h.item);
+      toast('Fecha actualizada');
+      openHistory();
+    }
+    else if (t.dataset.delentry) {
+      if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = '¿Seguro? Toca otra vez para borrar'; return; }
+      const h = state.history.find((x) => x.id === t.dataset.delentry);
+      await deleteDoc(doc(fb.db, 'households', state.code, 'history', t.dataset.delentry));
+      if (h) await recomputeLast(h.item);
+      toast('Registro borrado');
+      openHistory();
+    }
     else if (t.dataset.theme) { applyTheme(t.dataset.theme); openSettings(); }
     else if (t.dataset.act === 'push') await enablePush();
     else if (t.dataset.act === 'test') await testNotification();
